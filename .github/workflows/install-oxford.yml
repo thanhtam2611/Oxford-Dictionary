@@ -1,0 +1,37 @@
+name: Install Oxford book images
+on:
+  push:
+    branches: [main]
+    paths:
+      - oxford-site.zip
+      - .github/workflows/install-oxford.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Unpack 238 Oxford pages and site
+        run: |
+          if [ ! -f oxford-site.zip ]; then
+            echo "Please upload oxford-site.zip to repository root."
+            exit 0
+          fi
+          unzip -oq oxford-site.zip -d .
+          test -f index.html
+          test -f pages/001.jpg
+          test -f pages/238.jpg
+          echo "Verified: all requested files extracted."
+      - name: Commit extracted pages
+        run: |
+          if [ ! -f pages/238.jpg ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html pages
+          if ! git diff --cached --quiet; then
+            git commit -m "Install full Oxford 238-page illustrated study site"
+            git push
+          fi
